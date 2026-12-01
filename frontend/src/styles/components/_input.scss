@@ -1,0 +1,418 @@
+@use '../mixins' as *;
+
+// Guia "input" do DS: os controles em si. Um componente NÃO redesenha nada
+// daqui no próprio SCSS — scripts/check-design-system-controls.mjs reprova.
+
+%ui-control {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--size-control-md);
+  padding: var(--spacing-2) var(--spacing-3);
+  border: var(--border-width-thin) solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-default);
+  color: var(--color-content-primary);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  line-height: var(--line-height-normal);
+  @include color-transition;
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    background-color: var(--color-bg-muted);
+    color: var(--color-content-disabled);
+    cursor: not-allowed;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-status-danger-solid);
+  }
+}
+
+.ui-input {
+  @extend %ui-control;
+
+  &::placeholder {
+    color: var(--color-content-tertiary);
+  }
+}
+
+// Gatilho da seleção (app-select): um <button role="combobox">, com a cara de campo.
+// A lista é própria (.ui-select-panel), não a do sistema. A seta é um app-icon por cima (.ui-select-wrap).
+.ui-select {
+  @extend %ui-control;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  padding-right: calc(var(--spacing-3) * 2 + var(--size-icon-sm));
+  text-align: left;
+  cursor: pointer;
+
+  &__value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    // Sem escolha: o texto é o placeholder, e tem a cor dele.
+    &--empty {
+      color: var(--color-content-tertiary);
+    }
+  }
+
+  &:disabled &__value--empty {
+    color: inherit;
+  }
+}
+
+.ui-select-wrap {
+  position: relative;
+  display: block;
+  min-width: 0;
+
+  &__chevron {
+    position: absolute;
+    top: 50%;
+    right: var(--spacing-3);
+    transform: translateY(-50%);
+    color: var(--color-content-tertiary);
+    pointer-events: none;
+    transition: transform var(--duration-fast) var(--easing-standard);
+  }
+
+  &:has([aria-expanded='true']) &__chevron {
+    transform: translateY(-50%) rotate(180deg);
+  }
+}
+
+// Painel da seleção, em sobreposição do CDK: a busca em cima e a lista
+// (cdkListbox) abaixo. Nunca mais estreito que o campo.
+.ui-select-panel {
+  @include floating-panel;
+  display: grid;
+  gap: var(--spacing-1);
+  // A sobreposição recebe a largura do campo; o painel ocupa tudo, nunca mais estreito que ele.
+  width: 100%;
+  margin-block: var(--spacing-1);
+  // O teto é do painel inteiro, mas quem rola é a lista: a busca fica à vista
+  // enquanto se filtra, em vez de subir junto com as opções.
+  max-height: calc(var(--spacing-16) * 5);
+  list-style: none;
+
+  // A busca e o campo de texto do DS: a moldura é do painel, então aqui só
+  // mora a linha com o ícone e o input sem borda própria.
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    padding: var(--spacing-1) var(--spacing-2);
+    border-bottom: var(--border-width-thin) solid var(--color-border-default);
+    color: var(--color-content-tertiary);
+  }
+
+  &__search-input {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--size-control-sm);
+    border: 0;
+    background: none;
+    color: var(--color-content-primary);
+    font: inherit;
+
+    &::placeholder {
+      color: var(--color-content-tertiary);
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  // Sem resultado é texto, não uma lista vazia: a diferença entre "não achei"
+  // e "não tem nada aqui" é a única informação útil no momento.
+  &__empty {
+    margin: 0;
+    padding: var(--spacing-2) var(--spacing-3);
+    color: var(--color-content-tertiary);
+    font-size: var(--font-size-sm);
+  }
+
+  &__list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+
+    &:focus-visible {
+      @include focus-ring;
+      outline-offset: calc(var(--focus-ring-offset) * -1);
+    }
+  }
+
+  &__option {
+    @include floating-panel-item;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    min-height: var(--size-control-md);
+    font-size: var(--font-size-md);
+
+    @media (pointer: coarse) {
+      min-height: var(--size-touch-min);
+    }
+
+    &[aria-selected='true'] {
+      background-color: var(--color-interactive-primary-subtle);
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+}
+
+.ui-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: var(--size-touch-min);
+  cursor: pointer;
+
+  &__input {
+    width: var(--size-icon-md);
+    height: var(--size-icon-md);
+    margin: 0;
+    accent-color: var(--color-interactive-primary-default);
+    cursor: inherit;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  &__label {
+    color: var(--color-content-primary);
+    font-size: var(--font-size-md);
+    user-select: none;
+  }
+
+  &--disabled {
+    cursor: not-allowed;
+
+    .ui-checkbox__label {
+      color: var(--color-content-disabled);
+    }
+  }
+}
+
+// Seleção múltipla: gatilho que resume a escolha e um painel de caixas de
+// seleção, com rascunho e confirmação. Portado do `app-multi-select` da
+// matrícula de alunos do `poc-sdd-frontend`, com a mesma aparência: o painel
+// nasce colado ao gatilho (sem respiro entre os dois), o gatilho perde o
+// arredondamento de baixo enquanto está aberto, e o rodapé separa a contagem
+// do rascunho das ações. Os tokens são os daqui; o desenho é o de lá.
+.ui-multi-select {
+  position: relative;
+  display: block;
+  min-width: 0;
+
+  &__trigger {
+    @extend %ui-control;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-2);
+    text-align: left;
+    cursor: pointer;
+
+    // Aberto, o gatilho e o painel são uma peça só.
+    &--open {
+      border-bottom-right-radius: 0;
+      border-bottom-left-radius: 0;
+      border-color: var(--color-border-focus);
+    }
+  }
+
+  &__value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__value--empty {
+    color: var(--color-content-tertiary);
+  }
+
+  &__chevron {
+    flex-shrink: 0;
+    color: var(--color-content-tertiary);
+    transition: transform var(--duration-fast) var(--easing-standard);
+
+    &--open {
+      transform: rotate(180deg);
+    }
+  }
+
+  // Sobreposto, e não empurrando a página: a barra de filtros é uma linha
+  // só, e expandir no fluxo deslocaria a tabela inteira a cada abertura.
+  // Colado ao gatilho (a borda de baixo dele é a de cima daqui), como no
+  // original — por isso o topo desconta a espessura da borda.
+  &__panel {
+    position: absolute;
+    z-index: var(--z-index-dropdown);
+    top: calc(100% - var(--border-width-thin));
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    // Piso de largura: numa coluna estreita de filtros, o caminho
+    // `grupo/projeto` fica cortado em uma letra e o rodapé quebra.
+    // Exatamente a largura do campo, e nada de `max-content`: o rodapé
+    // (contagem + Limpar + Aplicar) tem largura própria maior que o campo, e
+    // era ele, não as opções, quem definia o tamanho — todo filtro abria uns
+    // vinte pixels mais largo que o controle que o abriu, mesmo com a lista
+    // vazia. Quem mostra o rótulo longo por inteiro é a quebra de linha da
+    // opção, não o painel crescendo.
+    width: 100%;
+    padding: var(--spacing-1);
+    border: var(--border-width-thin) solid var(--color-border-focus);
+    border-top-left-radius: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: var(--radius-md);
+    border-bottom-left-radius: var(--radius-md);
+    background-color: var(--color-surface-raised);
+    box-shadow: var(--shadow-lg);
+  }
+
+  // A busca fica fora da área rolável: o termo continua à vista enquanto se
+  // filtra, em vez de subir junto com as opções.
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+    padding: var(--spacing-1) var(--spacing-2);
+    border-bottom: var(--border-width-thin) solid var(--color-border-default);
+    color: var(--color-content-tertiary);
+  }
+
+  &__search-input {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--size-control-sm);
+    border: 0;
+    background: none;
+    color: var(--color-content-primary);
+    font: inherit;
+
+    &::placeholder {
+      color: var(--color-content-tertiary);
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  // Quem rola é a lista, não o painel: a busca em cima e o rodapé embaixo
+  // ficam parados.
+  &__list {
+    display: grid;
+    max-height: calc(var(--spacing-16) * 4);
+    overflow-y: auto;
+  }
+
+  // Sem resultado é texto, não uma lista vazia: a diferença entre "não achei"
+  // e "não tem nada aqui" é a única informação útil no momento.
+  &__empty {
+    margin: 0;
+    padding: var(--spacing-2) var(--spacing-3);
+    color: var(--color-content-tertiary);
+    font-size: var(--font-size-sm);
+  }
+
+  // Modificador sobre .ui-checkbox: o controle é o do DS, aqui só ganha o
+  // espaçamento e o realce de item de lista.
+  &__option {
+    display: flex;
+    // Pelo topo, e não pelo centro: com o rótulo em duas linhas, a caixa
+    // centralizada flutuaria no meio do texto.
+    align-items: flex-start;
+    width: 100%;
+    padding: var(--spacing-1) var(--spacing-2);
+    border-radius: var(--radius-sm);
+    @include color-transition;
+
+    &:hover {
+      background-color: var(--color-bg-muted);
+    }
+
+    // "Marcar todas" não é uma opção: fica acima da lista, separada por um
+    // traço, e por isso não é arredondada.
+    &--all {
+      margin: 0 var(--spacing-1);
+      padding-right: var(--spacing-1);
+      padding-left: var(--spacing-1);
+      border-bottom: var(--border-width-thin) solid var(--color-border-default);
+      border-radius: 0;
+      font-weight: var(--font-weight-semibold);
+    }
+  }
+
+  // O rótulo quebra em vez de ser cortado. Reticências aqui obrigariam a
+  // rolar o painel para o lado para ler o resto — e arrastar a barra solta o
+  // foco do componente, que fecha e descarta o rascunho. Nomes de regra de
+  // destaque passam de uma linha com folga, então quebrar é o único jeito de
+  // mostrá-los inteiros.
+  &__option-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  // O que a opção abrange agora, à direita e discreto: é contexto, não rótulo.
+  &__option-description {
+    margin-left: auto;
+    flex-shrink: 0;
+    padding-left: var(--spacing-4);
+    text-align: right;
+    color: var(--color-content-tertiary);
+    font-size: var(--font-size-xs);
+  }
+
+  &__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-2);
+    margin-top: var(--spacing-1);
+    padding: var(--spacing-2) var(--spacing-2) var(--spacing-1);
+    border-top: var(--border-width-thin) solid var(--color-border-default);
+  }
+
+  // A contagem cede primeiro: ela é quem põe piso de largura no rodapé, e o
+  // piso do rodapé era o piso do painel. Reticências aqui não escondem nada
+  // que não esteja dito nas caixas marcadas logo acima.
+  &__count {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-content-secondary);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__actions {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-2);
+  }
+}

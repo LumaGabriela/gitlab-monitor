@@ -1,0 +1,116 @@
+// Painel de detalhe de uma linha de MR (app-mr-detail). Reage ao PRÓPRIO
+// tamanho: ele aparece dentro da tabela, num contêiner de largura que a
+// viewport não diz.
+//
+// UMA grade só, não uma por faixa. As faixas (gente e trabalho) continuam no
+// DOM — são o contrato de `DETAIL_SECTIONS` e o que os testes procuram —, mas
+// `display: contents` tira a caixa delas e as quatro seções viram itens da
+// mesma grade. Com duas grades de duas, a altura de cada faixa era a da seção
+// mais alta dela, e as colunas saíam em alturas diferentes.
+//
+// `auto-fit` sobre `--size-detail-col` dá o degrau 4 / 3 / 2 / 1 sozinho, sem
+// consulta de contêiner, e nunca passa de quatro colunas porque são quatro
+// seções: a faixa vazia que `auto-fit` criaria é recolhida.
+.ui-mr-detail {
+  display: grid;
+  container-type: inline-size;
+  grid-template-columns: repeat(auto-fit, minmax(var(--size-detail-col), 1fr));
+  align-items: start;
+  gap: var(--spacing-4);
+  min-width: 0;
+  // Com `container-type: inline-size` o painel não tem largura intrínseca: como item do flex da
+  // célula (cartão abaixo de `md`), ele colapsaria a zero. Largura explícita, nos dois layouts.
+  width: 100%;
+
+  // Sem caixa própria: quem posiciona as seções é a grade do painel.
+  &__band {
+    display: contents;
+  }
+
+  &__section {
+    display: grid;
+    align-content: start;
+    gap: var(--spacing-3);
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--color-content-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  &__group {
+    display: grid;
+    gap: var(--spacing-1);
+    min-width: 0;
+  }
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-1);
+    color: var(--color-content-tertiary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+  }
+
+  // O nome da reação é do GitLab e o conjunto é aberto: sem quebra, um nome
+  // longo empurraria a coluna além do contêiner.
+  &__reaction-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__list {
+    display: grid;
+    gap: var(--spacing-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-2);
+    min-width: 0;
+  }
+
+  &__name {
+    min-width: 0;
+    color: var(--color-content-primary);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+
+  &__muted {
+    color: var(--color-content-secondary);
+    font-size: var(--font-size-xs);
+  }
+
+  &__facts {
+    display: grid;
+    gap: var(--spacing-2);
+    margin: 0;
+  }
+
+  &__fact {
+    display: grid;
+    gap: var(--spacing-1);
+    min-width: 0;
+  }
+
+  &__value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-2);
+    margin: 0;
+    color: var(--color-content-primary);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+  }
+}

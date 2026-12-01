@@ -1,0 +1,269 @@
+# Os mesmos comandos do Makefile, para quem não tem `make`.
+#
+# Roda com o Task (https://taskfile.dev), que traz o próprio shell POSIX
+# embutido (mvdan/sh) e não depende de `sh`, `grep`, `awk` nem `trap` do
+# sistema: as receitas abaixo valem iguais em Linux, macOS e Windows.
+#
+# O Makefile continua sendo o atalho de quem já o usa; os dois chamam o
+# mesmo `gitlab_monitor.py` e os mesmos scripts de `frontend/package.json`,
+# então nenhum dos dois é dono do comportamento.
+version: '3'
+
+vars:
+  SCRIPT: gitlab_monitor.py
+  # O único lugar onde o sistema operacional muda alguma coisa: o venv do
+  # Windows põe o interpretador em Scripts/ e com .exe.
+  PYTHON: '{{if eq OS "windows"}}.venv/Scripts/python.exe{{else}}.venv/bin/python{{end}}'
+
+  # Vazios de propósito: o que não for informado aqui vem do .env, lido pelo
+  # próprio script. KEEP_HISTORY vazio é o default dele (false, histórico
+  # apagado ao sair). Informe na linha de comando: `task web PORT=9000`.
+  PROJECT: ''
+  INTERVAL: ''
+  KEEP_HISTORY: ''
+  PORT: '{{.PORT | default "8765"}}'
+
+  # Portas do modo de desenvolvimento (task dev). Separadas de propósito: a
+  # 8765 pode ter um `task web` aberto, a 4200 costuma ter outro projeto, e a
+  # 4280/8792 são das jornadas do Playwright, que reaproveitam servidor já no
+  # ar e passariam a testar contra o GitLab de verdade.
+  SERVE_PORT: '{{.SERVE_PORT | default "4300"}}'
+  API_PORT: '{{.API_PORT | default "8766"}}'
+
+  # Para onde o ng serve encaminha /data, /settings, /refresh e /preferences.
+  # Vazio quer dizer "o padrão de cada alvo": o monitor do `task web` (PORT)
+  # no front-serve, e o monitor que o próprio `task dev` sobe (API_PORT) no
+  # dev. Informar na linha de comando vence os dois.
+  MONITOR_API: ''
+
+tasks:
+  default:
+    cmds:
+      - task: help
+
+  help:
+    desc: Mostra os comandos disponíveis
+    silent: true
+    cmds:
+      - task --list
+      - 'echo ""'
+      - 'echo "Variáveis (task <alvo> NOME=valor):"'
+      - 'echo "  PROJECT, INTERVAL (minutos), KEEP_HISTORY (true|false), PORT (modo web),"'
+      - 'echo "  SERVE_PORT e API_PORT (task dev), MONITOR_API (task front-serve; padrão: PORT)."'
+      - 'echo ""'
+      - 'echo "PROJECT só é obrigatório em monitor, report, panel e once quando não há alvos"'
+      - 'echo "guardados nas preferências; havendo, vale o do arquivo, e PROJECT o substitui."'
+      - 'echo "No painel web (web, dev) os guardados são o padrão, e PROJECT também os substitui."'
+
+  venv:
+    desc: Cria o .venv exigido pelos demais alvos
+    cmds:
+      - '{{if eq OS "windows"}}py -3{{else}}python3{{end}} -m venv .venv'
+      - 'echo "Pronto. O monitor usa apenas a biblioteca padrão: não há pacotes a instalar."'
+
+  monitor:
+    desc: 'Monitoramento contínuo até Ctrl+C'
+    deps: [_venv]
+    cmds:
+      - >-
+        {{.PYTHON}} {{.SCRIPT}} --mode monitorar
+        {{if .PROJECT}}{{shellQuote .PROJECT}}{{end}}
+        {{if .INTERVAL}}--interval {{shellQuote .INTERVAL}}{{end}}
+        {{if .KEEP_HISTORY}}--keep-history {{shellQuote .KEEP_HISTORY}}{{end}}
+
+  report:
+    desc: 'Relatório atual: consulta uma vez e imprime a tabela dos MRs abertos'
+    deps: [_venv]
+    cmds:
+      - '{{.PYTHON}} {{.SCRIPT}} --mode relatorio {{if .PROJECT}}{{shellQuote .PROJECT}}{{end}}'
+
+  panel:
+    desc: 'Painel no terminal: a tabela do relatório, atualizada a cada intervalo'
+    deps: [_venv]
+    cmds:
+      - >-
+        {{.PYTHON}} {{.SCRIPT}} --mode painel
+        {{if .PROJECT}}{{shellQuote .PROJECT}}{{end}}
+        {{if .INTERVAL}}--interval {{shellQuote .INTERVAL}}{{end}}
+
+  web:
+    desc: 'Painel no navegador em http://127.0.0.1:PORT (padrão 8765); builda o frontend se faltar'
+    deps: [_venv, _front-build-if-missing]
+    cmds:
+      - >-
+        {{.PYTHON}} {{.SCRIPT}} --mode web --port {{shellQuote .PORT}}
+        {{if .PROJECT}}{{shellQuote .PROJECT}}{{end}}
+        {{if .INTERVAL}}--interval {{shellQuote .INTERVAL}}{{end}}
+
+  once:
+    desc: Uma consulta de monitoramento e encerra, comparando com a referência
+    deps: [_venv]
+    cmds:
+      - >-
+        {{.PYTHON}} {{.SCRIPT}} --mode monitorar --once
+        {{if .PROJECT}}{{shellQuote .PROJECT}}{{end}}
+        {{if .KEEP_HISTORY}}--keep-history {{shellQuote .KEEP_HISTORY}}{{end}}
+
+  test-notify:
+    desc: Testa só a notificação do sistema, sem .env e sem API
+    deps: [_venv]
+    cmds:
+      - '{{.PYTHON}} {{.SCRIPT}} --test-notify'
+
+  lint:
+    desc: Verifica o Python com Ruff; não altera arquivos
+    deps: [_venv, _ruff]
+    cmds:
+      - '{{.PYTHON}} -m ruff check .'
+
+  test:
+    desc: Executa a suíte de testes offline
+    deps: [_venv]
+    cmds:
+      - '{{.PYTHON}} -B -m unittest discover -s tests'
+
+  front-install:
+    desc: Instala as dependências do frontend Angular (frontend/node_modules)
+    dir: frontend
+    cmds:
+      - npm install
+
+  front-build:
+    desc: 'Builda o frontend Angular; task web serve o resultado (frontend/dist/gitlab-monitor/browser/)'
+    deps: [_node-modules]
+    dir: frontend
+    cmds:
+      - npm run build
+
+  front-test:
+    desc: Executa a suíte de testes do frontend Angular
+    deps: [_node-modules]
+    dir: frontend
+    cmds:
+      - npm test -- --watch=false
+
+  dev:
+    desc: 'Monitor real + ng serve, com recarga ao salvar; não usa o build'
+    # Os dois sobem em paralelo (deps do Task), e o Ctrl+C derruba os dois.
+    # É a diferença em relação ao Makefile, que usa `trap` para matar o
+    # monitor quando o ng serve cai sozinho: aqui o monitor fica de pé até o
+    # Ctrl+C. Backgrounding e trap não atravessam o Windows.
+    deps: [_dev-api, _dev-front]
+
+  front-serve:
+    desc: Só o ng serve, apontado para um monitor já no ar (MONITOR_API)
+    deps: [_node-modules]
+    dir: frontend
+    env:
+      MONITOR_API: '{{.MONITOR_API | default (printf "http://127.0.0.1:%s" .PORT)}}'
+    cmds:
+      - 'npx ng serve --port {{shellQuote .SERVE_PORT}}'
+
+  front-lint:
+    desc: Verifica o frontend com ESLint (TypeScript e templates)
+    deps: [_node-modules]
+    dir: frontend
+    cmds:
+      - npm run lint
+
+  front-styles:
+    desc: 'Gates do Design System: nenhum valor fixo, nenhum controle redesenhado'
+    deps: [_node-modules]
+    dir: frontend
+    cmds:
+      - npm run check:styles
+
+  front-scripts:
+    # Sem _node-modules de propósito: os gates só importam builtins do Node
+    # (node:test, node:fs) e o mock/monitor-contract.mjs. Exigir node_modules
+    # aqui dispararia um npm install do qual eles não dependem.
+    desc: 'Testes dos scripts do frontend: tokens, rotas, contrato do mock, motor de regras, sem storage'
+    dir: frontend
+    cmds:
+      - npm run test:scripts
+
+  front-e2e:
+    desc: Jornadas no navegador contra o mock, em 1280 e 375 px
+    deps: [_node-modules]
+    dir: frontend
+    cmds:
+      - npm run e2e
+
+  front-mock:
+    desc: Interface apontada para o mock, sem GitLab e sem .env
+    deps: [_node-modules]
+    dir: frontend
+    cmds:
+      - npm run dev:mock
+
+  front-format:
+    desc: 'Reformata o frontend com Prettier; ALTERA ARQUIVOS'
+    deps: [_node-modules]
+    dir: frontend
+    cmds:
+      - npm run format
+
+  check:
+    desc: 'Validação completa: Python, lint, gates, testes e jornadas'
+    cmds:
+      - task: lint
+      - task: test
+      - task: front-lint
+      - task: front-styles
+      - task: front-scripts
+      - task: front-test
+      - task: front-build
+      - task: front-e2e
+
+  # --- Internos: não aparecem no `task --list`. ---
+
+  # O .venv é pré-requisito de tudo que executa o script.
+  # O Ruff é ferramenta de desenvolvimento: não vem com o .venv, e o runtime
+  # do monitor segue só com a biblioteca padrão.
+  _ruff:
+    internal: true
+    preconditions:
+      - sh: '{{.PYTHON}} -c ''import ruff'''
+        msg: 'Ruff ausente. Rode: .venv/bin/python -m pip install ruff'
+
+  _venv:
+    internal: true
+    preconditions:
+      - sh: test -f {{.PYTHON}}
+        msg: 'Ambiente virtual ausente em .venv/. Rode: task venv'
+
+  # O mesmo para o frontend: nenhum alvo de `frontend/` roda sem as
+  # dependências. `status` deixa o alvo mudo quando elas já estão lá.
+  _node-modules:
+    internal: true
+    status:
+      - test -d frontend/node_modules
+    cmds:
+      - task: front-install
+
+  _front-build-if-missing:
+    internal: true
+    status:
+      - test -f frontend/dist/gitlab-monitor/browser/index.html
+    cmds:
+      - task: front-build
+
+  _dev-api:
+    internal: true
+    deps: [_venv]
+    cmds:
+      - 'echo "Monitor em http://127.0.0.1:{{.API_PORT}}"'
+      - >-
+        {{.PYTHON}} {{.SCRIPT}} --mode web --port {{shellQuote .API_PORT}}
+        {{if .PROJECT}}{{shellQuote .PROJECT}}{{end}}
+        {{if .INTERVAL}}--interval {{shellQuote .INTERVAL}}{{end}}
+
+  _dev-front:
+    internal: true
+    deps: [_node-modules]
+    dir: frontend
+    env:
+      MONITOR_API: '{{.MONITOR_API | default (printf "http://127.0.0.1:%s" .API_PORT)}}'
+    cmds:
+      - 'echo "Interface em http://localhost:{{.SERVE_PORT}}, apontada para $MONITOR_API"'
+      - 'npx ng serve --port {{shellQuote .SERVE_PORT}}'

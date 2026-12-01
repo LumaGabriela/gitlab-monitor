@@ -1,0 +1,17 @@
+# Lint do monitor. O ruff é ferramenta de desenvolvimento: o runtime segue
+# só com a biblioteca padrão, e `make venv` não o instala.
+line-length = 120
+target-version = "py39"
+
+[lint]
+# E/W (pycodestyle), F (pyflakes), I (ordem de import), UP (sintaxe antiga),
+# B (armadilhas do bugbear). Nada de regra de estilo subjetivo.
+select = ["E", "W", "F", "I", "UP", "B"]
+
+[lint.per-file-ignores]
+# UP031 (trocar `%` por `.format`) nos testes: as cinco ocorrências montam
+# strings que JÁ CONTÊM chaves — literais JSON e os regex do Taskfile, que
+# casam `{{.VAR}}` do Go template. Ali o `.format` obriga a dobrar toda chave
+# e o padrão fica ilegível, que é o contrário do que a regra existe para
+# fazer. Em `gitlab_monitor.py` a regra continua valendo.
+"tests/*" = ["UP031"]
