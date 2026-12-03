@@ -142,7 +142,11 @@ def thread_summary(discussions, skip_self_only=None):
 
     openers: quem abriu cada thread. responders: quem respondeu nela ou deixou
     comentário avulso, sem repetir e sem quem já abriu alguma. open_threads: uma
-    entrada {"username", "notes"} por thread não resolvida, na ordem da API.
+    entrada {"username", "notes", "replies"} por thread não resolvida, na ordem
+    da API — `replies` são as OUTRAS pessoas que escreveram nela, sem repetir.
+    Quem abriu não entra ali nem quando volta para comentar sozinho: uma thread
+    só com notas de quem a abriu continua sem resposta, e é essa diferença que
+    `notes` sozinho não diz.
 
     skip_self_only: usuário cujas threads "sozinhas" (só notas dele mesmo,
     ninguém mais participou) não contam — pensado para quando o usuário é o
@@ -170,7 +174,9 @@ def thread_summary(discussions, skip_self_only=None):
         if todas[0].get("resolved"):
             resolved += 1
         else:
-            open_threads.append({"username": authors[0], "notes": len(notes)})
+            respostas = [name for name in dict.fromkeys(authors[1:]) if name != authors[0]]
+            open_threads.append({"username": authors[0], "notes": len(notes),
+                                 "replies": respostas})
     openers = list(dict.fromkeys(openers))
     responders = [name for name in dict.fromkeys(responders) if name not in openers]
     return ThreadSummary(total, resolved, comments, openers, responders, open_threads)

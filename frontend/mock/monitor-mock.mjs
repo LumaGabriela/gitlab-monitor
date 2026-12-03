@@ -231,8 +231,9 @@ const BASE_ROWS = [
         resolved: 1,
         comments: 3,
         openThreads: [
-          { username: 'heloysa.uchoa', notes: 2 },
-          { username: 'heloysa.uchoa', notes: 1 },
+          { username: 'heloysa.uchoa', notes: 2, replies: ['ana.lima'] },
+          // Sem resposta: duas notas, as duas de quem abriu.
+          { username: 'heloysa.uchoa', notes: 2, replies: [] },
         ],
       },
       state: {

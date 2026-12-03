@@ -71,6 +71,47 @@
     list-style: none;
   }
 
+  // A árvore das threads abertas: a raiz é quem abriu, e cada galho é alguém
+  // que respondeu. O fio da esquerda é o que liga o galho à raiz; sozinho ele
+  // não informa nada, por isso o galho vazio também TRAZ TEXTO ("sem
+  // resposta") — mesma regra do marcador de linha, que nunca é só desenho.
+  &__tree {
+    display: grid;
+    gap: var(--spacing-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__thread {
+    display: grid;
+    gap: var(--spacing-1);
+    min-width: 0;
+  }
+
+  &__branch {
+    display: grid;
+    gap: var(--spacing-1);
+    // O recuo é do fio, não de margem solta: o galho nasce da raiz.
+    margin: 0 0 0 var(--spacing-2);
+    padding: 0 0 0 var(--spacing-3);
+    border-left: var(--border-width-thin) solid var(--color-border-default);
+    list-style: none;
+
+    // Sem resposta: o fio continua, tracejado, e para antes de chegar ao fim.
+    &--empty {
+      border-left-style: dashed;
+    }
+  }
+
+  &__branch-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-2);
+    min-width: 0;
+  }
+
   &__row {
     display: flex;
     flex-wrap: wrap;

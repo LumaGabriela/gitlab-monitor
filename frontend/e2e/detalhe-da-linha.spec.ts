@@ -77,11 +77,22 @@ test.describe('Detalhe da linha de MR', () => {
   test('duas threads abertas pela mesma pessoa aparecem as duas', async ({ page }) => {
     await botao(page, 7).click();
     const linhas = page.locator(
-      '.ui-table__detail [data-section="conversation"] .ui-mr-detail__list .ui-mr-detail__row',
+      '.ui-table__detail [data-section="conversation"] .ui-mr-detail__thread > .ui-mr-detail__row',
     );
     await expect(linhas).toHaveCount(2);
     await expect(linhas.nth(0)).toContainText('heloysa.uchoa');
     await expect(linhas.nth(1)).toContainText('heloysa.uchoa');
+  });
+
+  test('a thread respondida mostra o galho; a sem resposta diz que não tem', async ({ page }) => {
+    await botao(page, 7).click();
+    const threads = page.locator(
+      '.ui-table__detail [data-section="conversation"] .ui-mr-detail__thread',
+    );
+
+    await expect(threads.nth(0).locator('.ui-mr-detail__branch-item')).toHaveText(['ana.lima']);
+    await expect(threads.nth(1).locator('.ui-mr-detail__branch-item')).toHaveCount(0);
+    await expect(threads.nth(1)).toContainText('Sem resposta');
   });
 
   test('o nome de reação comprido quebra em vez de estourar a coluna', async ({ page }) => {

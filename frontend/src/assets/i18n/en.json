@@ -360,6 +360,7 @@
     "threads-progress": "{{resolved}} of {{threads}} resolved",
     "comments": "Comments",
     "open-threads": "Open threads",
+    "no-reply": "No reply",
     "note-one": "{{count}} note",
     "note-many": "{{count}} notes",
     "pipeline": "Pipeline",

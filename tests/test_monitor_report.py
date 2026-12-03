@@ -52,12 +52,25 @@ class ThreadSummaryTests(unittest.TestCase):
         resumo = monitor_report.thread_summary(discussoes)
         self.assertEqual(resumo.openers, ["bruno"])
         self.assertEqual(resumo.responders, ["carla"])
-        self.assertEqual(resumo.open_threads, [{"username": "bruno", "notes": 2}])
+        self.assertEqual(resumo.open_threads,
+                         [{"username": "bruno", "notes": 2, "replies": ["carla"]}])
 
     def test_nota_de_sistema_nao_conta_nota_de_thread_aberta(self):
         discussoes = [_discussao(resolvable=True, autores=["bruno", "dani"], system_em=[1])]
         self.assertEqual(monitor_report.thread_summary(discussoes).open_threads,
-                         [{"username": "bruno", "notes": 1}])
+                         [{"username": "bruno", "notes": 1, "replies": []}])
+
+    def test_thread_em_que_so_quem_abriu_escreveu_nao_tem_resposta(self):
+        """Duas notas, uma pessoa só: a thread continua sem resposta. É o que
+        separa "ninguém respondeu" de "tem mais de uma nota"."""
+        discussoes = [_discussao(resolvable=True, autores=["bruno", "bruno"])]
+        self.assertEqual(monitor_report.thread_summary(discussoes).open_threads,
+                         [{"username": "bruno", "notes": 2, "replies": []}])
+
+    def test_quem_responde_duas_vezes_aparece_uma(self):
+        discussoes = [_discussao(resolvable=True, autores=["bruno", "carla", "carla", "dani"])]
+        self.assertEqual(monitor_report.thread_summary(discussoes).open_threads,
+                         [{"username": "bruno", "notes": 4, "replies": ["carla", "dani"]}])
 
     def test_thread_resolvida_nao_entra_em_open_threads(self):
         discussoes = [_discussao(resolvable=True, autores=["bruno"], resolved=True)]
@@ -401,7 +414,7 @@ class RelatorioDoDominioTests(unittest.TestCase):
         self.assertEqual(detalhe["conversation"]["threads"], 2)
         self.assertEqual(detalhe["conversation"]["resolved"], 1)
         self.assertEqual(detalhe["conversation"]["openThreads"],
-                         [{"username": "bruno.costa", "notes": 2}])
+                         [{"username": "bruno.costa", "notes": 2, "replies": ["ana.lima"]}])
         self.assertEqual(detalhe["involvement"], {
             "likers": ["bruno.costa", "carla.dias"],
             "reactions": [{"name": "heart", "users": ["dani.reis"]}],

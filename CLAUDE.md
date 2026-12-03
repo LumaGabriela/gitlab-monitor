@@ -284,6 +284,14 @@ em `rows[].details`, podado: seção sem conteúdo não é emitida. O texto nasc
   é podada, e toda linha passa a ter detalhe — as outras três continuam sumindo quando não têm
   conteúdo.
 
+- **As threads abertas são uma árvore.** Cada entrada de `openThreads` traz `username`, `notes` e
+  `replies` — as **outras** pessoas que escreveram na thread, sem repetir. Quem abriu não entra em
+  `replies` nem quando volta a comentar sozinho: uma thread só com notas de quem a abriu continua
+  **sem resposta**, e é essa diferença que `notes` sozinho não dizia. O painel desenha a raiz com o
+  galho embaixo; sem resposta, o fio fica tracejado **e** o texto diz "sem resposta" — o desenho
+  nunca é o único canal, como no marcador de linha. Custa zero consulta a mais: as notas já vêm na
+  mesma GraphQL do ciclo, e o `thread_summary` apenas deixou de descartar `authors[1:]`.
+
 - **O despacho é por chave, não por `kind`.** `review` e `involvement` compartilham o `kind`
   `people-state`, então o `kind` não basta para saber o que desenhar; o `entryFor()` do
   `app-mr-detail` escolhe pela chave. Consequência: **uma seção nova do backend, mesmo com `kind`

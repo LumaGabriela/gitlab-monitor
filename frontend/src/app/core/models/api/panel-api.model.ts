@@ -138,6 +138,10 @@ export interface DetailReactionModel {
 export interface DetailOpenThreadModel {
   readonly username: string;
   readonly notes: number;
+  /** As OUTRAS pessoas que escreveram na thread, sem repetir. Vazio é "sem
+   * resposta": quem abriu não entra aqui nem quando volta a comentar sozinho,
+   * e é essa diferença que `notes` sozinho não diz. */
+  readonly replies: readonly string[];
 }
 
 /**

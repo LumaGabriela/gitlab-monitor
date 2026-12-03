@@ -53,7 +53,7 @@ describe('contrato das células', () => {
         openers: [],
         responders: [],
       },
-      conversation: { threads: 2, resolved: 1, comments: 3, openThreads: [{ username: 'ana', notes: 2 }] },
+      conversation: { threads: 2, resolved: 1, comments: 3, openThreads: [{ username: 'ana', notes: 2, replies: [] }] },
       state: {
         pipelineStatus: null,
         pipelineUrl: null,

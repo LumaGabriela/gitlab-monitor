@@ -39,7 +39,7 @@ const DETAIL: RowDetailModel = {
     threads: 7,
     resolved: 4,
     comments: 12,
-    openThreads: [{ username: 'bruno.reis', notes: 3 }],
+    openThreads: [{ username: 'bruno.reis', notes: 3, replies: ['carla.dias'] }],
   },
   state: STATE,
 };
@@ -157,14 +157,14 @@ describe('MrDetailComponent', () => {
       conversation: {
         ...DETAIL.conversation!,
         openThreads: [
-          { username: 'bruno.reis', notes: 3 },
-          { username: 'bruno.reis', notes: 1 },
+          { username: 'bruno.reis', notes: 3, replies: ['carla.dias'] },
+          { username: 'bruno.reis', notes: 1, replies: [] },
         ],
       },
     });
     const rows = Array.from(
       host().querySelectorAll(
-        '[data-section="conversation"] .ui-mr-detail__list .ui-mr-detail__row',
+        '[data-section="conversation"] .ui-mr-detail__thread > .ui-mr-detail__row',
       ),
     ).map((row) => row.textContent ?? '');
     expect(rows.length).toBe(2);
@@ -228,6 +228,34 @@ describe('MrDetailComponent', () => {
       expect(host().querySelector('[data-section="review"]')!.textContent).toContain(
         'grupo/poc-sdd-frontend',
       );
+    });
+  });
+
+  describe('a árvore de threads abertas', () => {
+    const arvore = (): HTMLElement => host().querySelector('.ui-mr-detail__tree')!;
+
+    it('cada thread é um galho com quem respondeu', () => {
+      render();
+
+      const thread = arvore().querySelector('.ui-mr-detail__thread')!;
+      expect(thread.querySelector('.ui-mr-detail__name')!.textContent).toContain('bruno.reis');
+      expect(thread.querySelector('.ui-mr-detail__branch')!.textContent).toContain('carla.dias');
+    });
+
+    it('thread sem resposta diz que está sem resposta, em vez de um galho vazio', () => {
+      // Dois canais, como no marcador de linha: o desenho do galho vazio não
+      // pode ser a única informação, senão some no leitor de tela.
+      render({
+        conversation: {
+          threads: 1,
+          resolved: 0,
+          comments: 0,
+          openThreads: [{ username: 'bruno.reis', notes: 2, replies: [] }],
+        },
+      });
+
+      expect(arvore().textContent).toContain('Sem resposta');
+      expect(arvore().querySelectorAll('.ui-mr-detail__branch-item').length).toBe(0);
     });
   });
 });

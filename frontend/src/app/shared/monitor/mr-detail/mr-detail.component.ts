@@ -187,14 +187,33 @@ const PIPELINE_TONES: Readonly<Record<string, BadgeTone>> = {
                       }}</span>
                       <!-- track $index: open_threads é uma entrada por thread, e o
                            mesmo username se repete quando uma pessoa abriu duas. -->
-                      <ul class="ui-mr-detail__list">
+                      <ul class="ui-mr-detail__tree">
                         @for (thread of conversation.openThreads; track $index) {
-                          <li class="ui-mr-detail__row">
-                            <span class="ui-mr-detail__name">{{ thread.username }}</span>
-                            <span class="ui-mr-detail__muted">{{
-                              (thread.notes === 1 ? 'detail.note-one' : 'detail.note-many')
-                                | translate: { count: thread.notes }
-                            }}</span>
+                          <li class="ui-mr-detail__thread">
+                            <span class="ui-mr-detail__row">
+                              <span class="ui-mr-detail__name">{{ thread.username }}</span>
+                              <span class="ui-mr-detail__muted">{{
+                                (thread.notes === 1 ? 'detail.note-one' : 'detail.note-many')
+                                  | translate: { count: thread.notes }
+                              }}</span>
+                            </span>
+                            @if (thread.replies.length) {
+                              <ul class="ui-mr-detail__branch">
+                                @for (reply of thread.replies; track reply) {
+                                  <li class="ui-mr-detail__branch-item">
+                                    <span class="ui-mr-detail__name">{{ reply }}</span>
+                                  </li>
+                                }
+                              </ul>
+                            } @else {
+                              <!-- Dito, não só desenhado: o galho vazio é o canal
+                                   visual, e o texto é o que o leitor de tela ouve. -->
+                              <p class="ui-mr-detail__branch ui-mr-detail__branch--empty">
+                                <span class="ui-mr-detail__muted">{{
+                                  'detail.no-reply' | translate
+                                }}</span>
+                              </p>
+                            }
                           </li>
                         }
                       </ul>
